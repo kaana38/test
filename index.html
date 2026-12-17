@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мой календарь</title>
+<meta name="theme-color" content="#e6f1fa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Календарь">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#ffffff;--surface:#ffffff;--ink:#17181a;--muted:#9a9ca3;--line:#ececea;--accent:#2f6fed;--on-accent:#fff;
+  --accent-soft:color-mix(in srgb,var(--accent) 14%,var(--surface));
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0e0e0f;--surface:#0e0e0f;--ink:#ecebe7;--muted:#8d9099;--line:#2b2d34;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0e0e0f;--surface:#0e0e0f;--ink:#ecebe7;--muted:#8d9099;--line:#2b2d34;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 15px/1.45 "Onest",system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+h1{flex:1;margin:0;font:400 28px/1.1 "Onest",system-ui,sans-serif;letter-spacing:-.02em}
+h1 select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;padding:0 2px;margin:0;cursor:pointer;border-radius:6px;max-width:100%}h1 select:hover{background:var(--accent-soft)}
+:root[data-theme="winter"]{--bg:#e6f1fa;--surface:#f4faff;--ink:#14283c;--muted:#5f7b94;--line:#cfe0ee;color-scheme:light}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}#selY{color:var(--muted)}
+h1{display:flex;align-items:center;gap:4px}
+
+@media (max-width:479px){header{flex-wrap:wrap}h1{flex-basis:100%;margin-bottom:4px}.today{margin-right:auto}}
+.ib{width:38px;height:38px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;padding:0}
+.ib:hover{background:var(--accent-soft)}
+.today{height:38px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--accent);font-weight:500}
+.today:hover{background:var(--accent-soft)}
+.cal{padding:0}
+.views{display:flex;gap:6px;margin-bottom:14px}
+.yv{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+.app.yr .yv{display:grid}
+.app.yr .cal,.app.yr .panel{display:none}
+.app.yr #selM{display:none}
+.mm{padding:8px;border-radius:12px;cursor:pointer}
+.mm:hover{background:var(--accent-soft)}
+.mm h4{margin:0 0 6px;font:500 14px "Onest",system-ui,sans-serif}
+.mm.cur h4{color:var(--accent)}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0;font-size:10px;text-align:center;color:var(--muted)}
+.mg span{height:16px;line-height:16px;position:relative;border-radius:50%}
+.mg .t{background:var(--accent);color:var(--on-accent)}
+.mg .h::after{content:"";position:absolute;left:50%;bottom:-1px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--accent)}
+@media (min-width:560px){.yv{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow span{text-align:center;color:var(--muted);font-size:12px;font-weight:500;padding:4px 0 8px}
+.day{min-height:62px;border:0;border-radius:8px;background:transparent;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:left}
+.day:hover{background:var(--accent-soft)}
+.day.out{color:var(--muted);opacity:.5}
+.day .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:500}
+.day.today-c .n{background:var(--accent);color:var(--on-accent)}
+.day.sel{background:var(--accent-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;width:100%}
+.chip{width:6px;height:6px;border-radius:50%;font-size:0;overflow:hidden}
+.more{font-size:10px;color:var(--muted)}
+@media (min-width:560px){
+  .day{min-height:96px;align-items:stretch;padding:6px}
+  .day .n{align-self:flex-start}
+  .chips{flex-direction:column;flex-wrap:nowrap;gap:2px}
+  .chip{width:auto;height:auto;border-radius:6px;font-size:11px;line-height:1.5;padding:0 6px;color:#fff;white-space:nowrap;text-overflow:ellipsis}
+}
+.panel{display:none;margin-top:20px;border-top:1px solid var(--line);padding:18px 0 0}
+.panel h2{margin:0 0 10px;font:500 17px "Onest",system-ui,sans-serif}
+.ev{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}
+.ev i{width:10px;height:10px;border-radius:50%;flex:none}
+.ev b{font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere}
+.ev time{color:var(--muted);font-size:13px}
+.ev button{border:0;background:none;color:var(--muted);padding:6px;border-radius:8px}
+.ev button:hover{color:#d33}
+.empty{color:var(--muted);margin:0 0 6px}
+.add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+.add input[type=text],.add input[type=time]{height:42px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:0 2px;min-width:0}
+.add .row{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sw{width:26px;height:26px;border-radius:50%;border:0;padding:0;box-shadow:0 0 0 2px var(--surface)}
+.sw.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.go{height:42px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:600}
+.set{margin-top:20px;display:none;border-top:1px solid var(--line);padding:18px 0 0}
+.set.open{display:block}
+.set h3{margin:0 0 8px;font:600 14px "Onest",system-ui,sans-serif}
+.set .grp{margin-bottom:16px}
+.set .grp:last-child{margin-bottom:0}
+.opts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent}
+.seg.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+input[type=color]{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:url(wallpaper.jpg) center/cover no-repeat}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:color-mix(in srgb,var(--bg) 52%,transparent)}
+.cal,.app.yr .yv{background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:20px;padding:10px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1><select id="selM" aria-label="Месяц"></select> <select id="selY" aria-label="Год"></select></h1>
+    <button class="today" id="btnToday">Сегодня</button>
+    <button class="ib" id="prev" aria-label="Предыдущий месяц"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ib" id="next" aria-label="Следующий месяц"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+    <button class="ib" id="gear" aria-label="Настройки"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  </header>
+  <div class="views" id="views"><button class="seg on" data-v="month">Месяц</button><button class="seg" data-v="year">Год</button></div>
+
+  <div class="cal">
+    <div class="dow" id="dow"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="yv" id="yv"></div>
+
+  <section class="panel">
+    <h2 id="dayTitle"></h2>
+    <div id="list"></div>
+    <div class="add">
+      <input type="text" id="evTitle" placeholder="Название события" maxlength="80" aria-label="Название события">
+      <input type="time" id="evTime" aria-label="Время">
+      <div class="row">
+        <span id="sws"></span>
+        <button class="go" id="evAdd" style="margin-left:auto">Добавить</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="set" id="set">
+    <div class="grp">
+      <h3>Акцентный цвет</h3>
+      <div class="opts" id="accents"></div>
+    </div>
+    <div class="grp">
+      <h3>Неделя начинается с</h3>
+      <div class="opts" id="ws"></div>
+    </div>
+    <div class="grp">
+      <h3>Тема</h3>
+      <div class="opts" id="mode"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var MONTHS=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+  var MONTHS_G=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  var DOW=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  var ACCENTS=["#2f6fed","#12a37f","#e0457b","#f08a24","#7a4fe0","#2b2d33"];
+  var EVC=["#2f6fed","#12a37f","#e0457b","#e08a1e","#7a4fe0"];
+  var state={events:[],accent:ACCENTS[0],weekStart:1,mode:"auto"};
+  var now=new Date();
+  var view={y:now.getFullYear(),m:now.getMonth()};
+  var sel=key(now);
+  var evColor=EVC[0];
+  var mode="month";
+  var snow={c:null,x:null,raf:0,f:[],W:0,H:0};
+  function snowSize(){if(!snow.c)return;snow.W=snow.c.width=innerWidth;snow.H=snow.c.height=innerHeight}
+  window.addEventListener("resize",snowSize);
+  function snowTick(){
+    var s=snow,x=s.x;x.clearRect(0,0,s.W,s.H);x.fillStyle="rgba(255,255,255,.95)";x.shadowColor="rgba(60,120,190,.55)";x.shadowBlur=3;
+    s.f.forEach(function(p){p.y+=p.v;p.x+=Math.sin((p.y+p.p)/40)*.4;if(p.y>s.H+5){p.y=-5;p.x=Math.random()*s.W}x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill()});
+    s.raf=requestAnimationFrame(snowTick);
+  }
+  function snowOn(on){
+    var s=snow;
+    if(on&&!s.raf){
+      if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      s.c=document.createElement("canvas");s.c.id="snow";document.body.appendChild(s.c);s.x=s.c.getContext("2d");snowSize();
+      s.f=[];for(var i=0;i<70;i++)s.f.push({x:Math.random()*s.W,y:Math.random()*s.H,r:1+Math.random()*2.2,v:.4+Math.random()*.9,p:Math.random()*100});
+      snowTick();
+    }else if(!on&&s.raf){cancelAnimationFrame(s.raf);s.raf=0;s.c.remove();s.c=null}
+  }
+  function renderYear(){
+    $("app").classList.toggle("yr",mode==="year");
+    Array.prototype.forEach.call(document.querySelectorAll("#views [data-v]"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===mode)});
+    if(mode!=="year")return;
+    var todayK=key(new Date()),h="";
+    for(var m=0;m<12;m++){
+      var off=(new Date(view.y,m,1).getDay()-(state.weekStart===1?1:0)+7)%7;
+      var dn=new Date(view.y,m+1,0).getDate();
+      var g="";
+      for(var i=0;i<off;i++)g+="<span></span>";
+      for(var d=1;d<=dn;d++){var k=view.y+"-"+pad(m+1)+"-"+pad(d);var c=(k===todayK?"t":"")+(eventsOn(k).length?" h":"");g+='<span class="'+c+'">'+d+"</span>"}
+      var cur=(view.y===now.getFullYear()&&m===now.getMonth())?" cur":"";
+      h+='<div class="mm'+cur+'" data-mm="'+m+'"><h4>'+MONTHS[m]+'</h4><div class="mg">'+g+"</div></div>";
+    }
+    $("yv").innerHTML=h;
+  }
+  var $=function(id){return document.getElementById(id)};
+
+  function pad(n){return n<10?"0"+n:""+n}
+  function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function load(){
+    try{var r=localStorage.getItem("cal-state");if(r){var s=JSON.parse(r);if(s&&typeof s==="object"){for(var k in state){if(k in s)state[k]=s[k]}}}}catch(e){}
+  }
+  function save(){try{localStorage.setItem("cal-state",JSON.stringify(state))}catch(e){}}
+
+  function lum(hex){
+    var c=hex.replace("#","");var r=parseInt(c.substr(0,2),16),g=parseInt(c.substr(2,2),16),b=parseInt(c.substr(4,2),16);
+    return (0.299*r+0.587*g+0.114*b)/255;
+  }
+  function applyTheme(){
+    var root=document.documentElement;
+    var acc=state.mode==="winter"?"#3a86d4":state.accent;root.style.setProperty("--accent",acc);
+    root.style.setProperty("--on-accent",lum(acc)>0.62?"#1c1d21":"#ffffff");
+    if(state.mode==="auto")root.removeAttribute("data-theme");else root.setAttribute("data-theme",state.mode);snowOn(state.mode==="winter");
+  }
+
+  function eventsOn(k){
+    return state.events.filter(function(e){return e.date===k}).sort(function(a,b){return (a.time||"99:99").localeCompare(b.time||"99:99")});
+  }
+
+  function renderDow(){
+    var h="";for(var i=0;i<7;i++){h+="<span>"+DOW[(i+(state.weekStart===1?0:6))%7]+"</span>"}
+    $("dow").innerHTML=h;
+  }
+
+  function renderGrid(){
+    $("selM").value=view.m;$("selY").value=view.y;renderYear();
+    var first=new Date(view.y,view.m,1);
+    var jsDow=first.getDay();
+    var offset=(jsDow-(state.weekStart===1?1:0)+7)%7;
+    var days=new Date(view.y,view.m+1,0).getDate();
+    var rows=Math.ceil((offset+days)/7);
+    var start=new Date(view.y,view.m,1-offset);
+    var todayK=key(new Date());
+    var h="";
+    for(var i=0;i<rows*7;i++){
+      var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+      var k=key(d);
+      var evs=eventsOn(k);
+      var cls="day"+(d.getMonth()!==view.m?" out":"")+(k===todayK?" today-c":"")+(k===sel?" sel":"");
+      var chips="";
+      evs.slice(0,3).forEach(function(e){chips+='<span class="chip" style="background:'+e.color+'">'+esc(e.title)+"</span>"});
+      if(evs.length>3)chips+='<span class="more">+'+(evs.length-3)+"</span>";
+      h+='<button class="'+cls+'" data-k="'+k+'"><span class="n">'+d.getDate()+'</span><span class="chips">'+chips+"</span></button>";
+    }
+    $("grid").innerHTML=h;
+  }
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  function renderPanel(){
+    var p=sel.split("-");
+    $("dayTitle").textContent=parseInt(p[2],10)+" "+MONTHS_G[parseInt(p[1],10)-1];
+    var evs=eventsOn(sel);
+    var h="";
+    if(!evs.length)h='<p class="empty">На этот день ничего нет. Добавьте первое событие.</p>';
+    evs.forEach(function(e){
+      h+='<div class="ev"><i style="background:'+e.color+'"></i><b>'+esc(e.title)+"</b>"+(e.time?"<time>"+e.time+"</time>":"")+'<button data-del="'+e.id+'" aria-label="Удалить событие">✕</button></div>';
+    });
+    $("list").innerHTML=h;
+  }
+
+  function renderSwatches(){
+    $("sws").innerHTML=EVC.map(function(c){return '<button class="sw'+(c===evColor?" on":"")+'" style="background:'+c+'" data-c="'+c+'" aria-label="Цвет события"></button>'}).join(" ");
+  }
+
+  function renderSettings(){
+    var h=ACCENTS.map(function(c){return '<button class="sw'+(c===state.accent?" on":"")+'" style="background:'+c+'" data-a="'+c+'" aria-label="Акцентный цвет"></button>'}).join("");
+    h+='<input type="color" id="custom" value="'+state.accent+'" aria-label="Свой цвет">';
+    $("accents").innerHTML=h;
+    $("ws").innerHTML=[[1,"Понедельник"],[0,"Воскресенье"]].map(function(o){return '<button class="seg'+(state.weekStart===o[0]?" on":"")+'" data-w="'+o[0]+'">'+o[1]+"</button>"}).join("");
+    $("mode").innerHTML=[["auto","Авто"],["light","Светлая"],["dark","Тёмная"],["winter","Зима"]].map(function(o){return '<button class="seg'+(state.mode===o[0]?" on":"")+'" data-m="'+o[0]+'">'+o[1]+"</button>"}).join("");
+    var c=$("custom");
+    c.addEventListener("input",function(){state.accent=c.value;applyTheme();save();renderAll()});
+  }
+
+  function renderAll(){applyTheme();renderDow();renderGrid();renderPanel();renderSwatches();renderSettings()}
+
+  function shift(n){
+    if(mode==="year"){view.y+=n}else{var d=new Date(view.y,view.m+n,1);view.y=d.getFullYear();view.m=d.getMonth()}renderGrid();
+  }
+
+  $("prev").onclick=function(){shift(-1)};
+  $("next").onclick=function(){shift(1)};
+  $("btnToday").onclick=function(){var t=new Date();view={y:t.getFullYear(),m:t.getMonth()};sel=key(t);renderGrid();renderPanel()};
+  $("gear").onclick=function(){$("set").classList.toggle("open")};
+
+  $("grid").addEventListener("click",function(ev){
+    var b=ev.target.closest("[data-k]");if(!b)return;
+    sel=b.getAttribute("data-k");
+    var p=sel.split("-");
+    if(parseInt(p[1],10)-1!==view.m){view={y:parseInt(p[0],10),m:parseInt(p[1],10)-1}}
+    renderGrid();renderPanel();
+  });
+
+  $("list").addEventListener("click",function(ev){
+    var b=ev.target.closest("[data-del]");if(!b)return;
+    var id=b.getAttribute("data-del");
+    state.events=state.events.filter(function(e){return e.id!==id});
+    save();renderGrid();renderPanel();
+  });
+
+  $("sws").addEventListener("click",function(ev){
+    var b=ev.target.closest("[data-c]");if(!b)return;
+    evColor=b.getAttribute("data-c");renderSwatches();
+  });
+
+  function addEvent(){
+    var t=$("evTitle").value.trim();
+    if(!t){$("evTitle").focus();return}
+    state.events.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:sel,title:t,time:$("evTime").value,color:evColor});
+    $("evTitle").value="";$("evTime").value="";
+    save();renderGrid();renderPanel();
+  }
+  $("evAdd").onclick=addEvent;
+  $("evTitle").addEventListener("keydown",function(e){if(e.key==="Enter")addEvent()});
+
+  $("set").addEventListener("click",function(ev){
+    var a=ev.target.closest("[data-a]"),w=ev.target.closest("[data-w]"),m=ev.target.closest("[data-m]");
+    if(a)state.accent=a.getAttribute("data-a");
+    else if(w)state.weekStart=parseInt(w.getAttribute("data-w"),10);
+    else if(m)state.mode=m.getAttribute("data-m");
+    else return;
+    save();renderAll();
+  });
+
+  $("selM").innerHTML=MONTHS.map(function(n,i){return '<option value="'+i+'">'+n+'</option>'}).join("");
+  var yo="";for(var y=1970;y<=2100;y++)yo+='<option value="'+y+'">'+y+'</option>';
+  $("selY").innerHTML=yo;
+  $("selM").onchange=function(){view.m=parseInt(this.value,10);renderGrid()};
+  $("selY").onchange=function(){view.y=parseInt(this.value,10);renderGrid()};
+  $("views").addEventListener("click",function(ev){var b=ev.target.closest("[data-v]");if(!b)return;mode=b.getAttribute("data-v");renderGrid()});
+  $("yv").addEventListener("click",function(ev){var b=ev.target.closest("[data-mm]");if(!b)return;view.m=parseInt(b.getAttribute("data-mm"),10);mode="month";renderGrid()});
+  load();renderAll();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
