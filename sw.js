@@ -1,5 +1,5 @@
 // Меняйте номер версии при каждом обновлении файлов, чтобы кэш обновился
-const V = "calendar-v1";
+const V = "calendar-v2";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./wallpaper.jpg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
