@@ -109,7 +109,7 @@ h1{display:flex;align-items:center;gap:4px}
 input[type=color]{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:url(wallpaper.jpg) center/cover no-repeat}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:var(--wall,url(wallpaper.jpg)) center/cover no-repeat}
 body::after{content:"";position:fixed;inset:0;z-index:-1;background:color-mix(in srgb,var(--bg) 52%,transparent)}
 .cal,.app.yr .yv{background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:20px;padding:10px}
 </style>
@@ -157,6 +157,10 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:color-mix(in
     <div class="grp">
       <h3>Тема</h3>
       <div class="opts" id="mode"></div>
+    </div>
+    <div class="grp">
+      <h3>Обои</h3>
+      <div class="opts"><button class="seg" id="wpPick">Выбрать фото</button><button class="seg" id="wpReset">Сбросить</button><input type="file" id="wpFile" accept="image/*" hidden></div>
     </div>
   </section>
 </div>
@@ -368,9 +372,25 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:color-mix(in
   $("selY").innerHTML=yo;
   $("selM").onchange=function(){view.m=parseInt(this.value,10);renderGrid()};
   $("selY").onchange=function(){view.y=parseInt(this.value,10);renderGrid()};
+  function applyWall(u){document.documentElement.style.setProperty("--wall",u?'url("'+u+'")':"")}
+  function loadWall(){try{var u=localStorage.getItem("cal-wall");if(u)applyWall(u)}catch(e){}}
+  $("wpPick").onclick=function(){$("wpFile").click()};
+  $("wpFile").onchange=function(){
+    var inp=this,f=inp.files&&inp.files[0];if(!f)return;
+    var img=new Image(),url=URL.createObjectURL(f);
+    img.onload=function(){
+      var r=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement("canvas");
+      c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      var u=c.toDataURL("image/jpeg",.82);URL.revokeObjectURL(url);
+      applyWall(u);try{localStorage.setItem("cal-wall",u)}catch(e){}
+    };
+    img.src=url;inp.value="";
+  };
+  $("wpReset").onclick=function(){applyWall("");try{localStorage.removeItem("cal-wall")}catch(e){}};
   $("views").addEventListener("click",function(ev){var b=ev.target.closest("[data-v]");if(!b)return;mode=b.getAttribute("data-v");renderGrid()});
   $("yv").addEventListener("click",function(ev){var b=ev.target.closest("[data-mm]");if(!b)return;view.m=parseInt(b.getAttribute("data-mm"),10);mode="month";renderGrid()});
-  load();renderAll();
+  load();loadWall();renderAll();
 })();
 </script>
 <script>
